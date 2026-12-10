@@ -19,9 +19,12 @@ function load(): Map<string, Caller> {
   return keys
 }
 
+export function callerOfKey(key: string | undefined | null): Caller | null {
+  if (!key) return null
+  return load().get(createHash('sha256').update(key).digest('hex')) ?? null
+}
+
 export function callerOf(request: Request): Caller | null {
-  const header = request.headers.get('authorization') ?? ''
-  const match = /^Bearer\s+(\S+)$/i.exec(header)
-  if (!match) return null
-  return load().get(createHash('sha256').update(match[1]).digest('hex')) ?? null
+  const match = /^Bearer\s+(\S+)$/i.exec(request.headers.get('authorization') ?? '')
+  return match ? callerOfKey(match[1]) : null
 }
