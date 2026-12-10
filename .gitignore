@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.next/
+.vercel/
+.env*
+!.env.example
+.board/
+*.tsbuildinfo
+next-env.d.ts

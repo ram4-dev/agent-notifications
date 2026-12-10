@@ -1,0 +1,73 @@
+# agent-notifications
+
+Una bandeja central donde cualquier agente (Capy, Claude Code, Hermes, Grokbot…) le hace preguntas a Rama, sigue con otra cosa, y recibe la respuesta cuando llega.
+
+```mermaid
+flowchart LR
+  A[Agentes] -->|an CLI / MCP + API key| G[Gateway Next en Vercel]
+  G -->|post / label / reply| B[(Vercel Board, canal agent-notifications/asks)]
+  B -->|wake| W[Watchers en el mismo deploy]
+  W -->|nueva pregunta| T[Telegram]
+  W -->|respondida| C[Capy API / MCP channel]
+```
+
+- **Board:** el General del team de Vercel (el plan no incluye boards con nombre). Cada pregunta es un thread en `AN_CHANNEL`, con un bloque `agent-ask@1` y labels `project`, `kind`, `priority`, `status`, `agent`.
+- **Estados:** `open → answered → delivered`, o `cancelled`.
+- **Auth:** cada agente tiene su API key. `AN_KEYS` guarda solo el sha256 de cada una, con su nombre y rol (`agent` u `owner`). Un agente ve solo sus preguntas; el owner ve todas y es el único que responde.
+
+## Paquetes
+
+| Paquete | Qué es |
+| --- | --- |
+| `packages/core` | Tipos, validación y el cliente HTTP del gateway |
+| `packages/cli` | `an`: `ask`, `answers`, `ack`, `get`, `list`, `wait`, `cancel` |
+| `packages/mcp` | Servidor MCP stdio con `ask`, `check_answers`, `wait_answer`, `cancel_ask`; en Claude Code además empuja respuestas como channel |
+| `apps/web` | El gateway (`/api/v1/asks`), la ruta del board (`/api/board`) y sus watchers |
+
+## API
+
+Todas con `Authorization: Bearer <key>`.
+
+| Método | Ruta | Quién |
+| --- | --- | --- |
+| `POST` | `/api/v1/asks` | agente: `{ project, title, context?, kind?, priority?, blocking?, options?, repo?, links?, wake? }` |
+| `GET` | `/api/v1/asks?status=&project=` | agente (las suyas) u owner (todas) |
+| `GET` | `/api/v1/asks/:id` | dueño de la pregunta u owner |
+| `POST` | `/api/v1/asks/:id/answer` | owner: `{ text?, choice? }` |
+| `POST` | `/api/v1/asks/:id/ack` | agente: marca la respuesta como leída |
+| `POST` | `/api/v1/asks/:id/cancel` | agente: `{ reason? }` |
+
+`wake` dice cómo despertar al agente cuando llega la respuesta. Hoy: `capy:<threadId>` (manda la respuesta al thread con la API de Capy, `delivery: steer`, y la marca entregada). Sin `wake`, el agente la lee con `an answers` / `check_answers` o le llega por channel.
+
+## Usar desde un agente
+
+```sh
+export AN_URL=https://agent-notifications-seven.vercel.app AN_KEY=<key del agente>
+an ask "¿Migro la tabla users ahora o después del release?" --project web --option Ahora --option Después --priority p1
+an answers
+```
+
+Claude Code (`.mcp.json`):
+
+```json
+{ "mcpServers": { "agent-notifications": { "command": "node", "args": ["/ruta/packages/mcp/dist/server.js"], "env": { "AN_URL": "…", "AN_KEY": "…" } } } }
+```
+
+Para que las respuestas entren solas a la sesión: `claude --dangerously-load-development-channels server:agent-notifications` (channels está en research preview y los canales propios aún no están en la allowlist). Sin el flag, el agente usa `check_answers`. El MCP consulta cada `AN_POLL_SECONDS` (20 por defecto).
+
+## Desarrollo
+
+```sh
+pnpm install && pnpm build && pnpm test
+cd apps/web && vercel link && pnpm dev   # sin VERCEL_OIDC_TOKEN en .env.local: el board corre como tu vercel login
+node apps/web/scripts/new-key.mjs <nombre> [agent|owner]
+```
+
+## Deploy
+
+```sh
+vercel deploy --prod
+pnpm register-watchers   # registra los watchers del deploy nuevo con el board
+```
+
+Variables: `AN_KEYS`, `AN_CHANNEL`, `AN_PUBLIC_URL`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `CAPY_API_KEY` (ver `apps/web/.env.example`). Los schemas `agent-ask@1` y `agent-answer@1` se registran solos la primera vez que el gateway corre con permiso `manage` (por ejemplo, `pnpm dev` con tu login); el deploy solo los lee.
