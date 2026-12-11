@@ -55,6 +55,27 @@ Claude Code (`.mcp.json`):
 
 Para que las respuestas entren solas a la sesión: `claude --dangerously-load-development-channels server:agent-notifications` (channels está en research preview y los canales propios aún no están en la allowlist). Sin el flag, el agente usa `check_answers`. El MCP consulta cada `AN_POLL_SECONDS` (20 por defecto).
 
+
+## Estado
+
+Funciona en producción en `https://agent-notifications-seven.vercel.app`:
+
+| Pieza | Estado |
+| --- | --- |
+| Gateway con API keys por agente | ✅ probado |
+| Watchers en Vercel (sin proceso vivo) | ✅ probado |
+| PWA: bandeja, detalle y respuestas | ✅ probado |
+| Push a sesión de Claude Code (channel) | ✅ probado |
+| Despertar un thread de Capy (`wake: capy:<threadId>`) | ✅ probado |
+| Web push del navegador | escrito, falta probar en un dispositivo real |
+| Telegram | pendiente (M1 restante) |
+
+Keys de agente ya creadas (en Vercel solo sus hashes): `capy`, `claude`, `hermes`, `grokbot`, `spike` (pruebas) y `rama` (owner).
+
+### Entrar a la PWA
+
+`https://agent-notifications-seven.vercel.app` pide la key de owner una vez y guarda una cookie por 180 días. En iPhone hay que instalarla (Compartir → Agregar a inicio) para recibir push.
+
 ## Desarrollo
 
 ```sh
