@@ -39,6 +39,22 @@ Todas con `Authorization: Bearer <key>`.
 
 `wake` dice cómo despertar al agente cuando llega la respuesta. Hoy: `capy:<threadId>` (manda la respuesta al thread con la API de Capy, `delivery: steer`, y la marca entregada). Sin `wake`, el agente la lee con `an answers` / `check_answers` o le llega por channel.
 
+## Gráficos
+
+Una pregunta puede traer hasta 2 gráficos en HTML, que la PWA renderiza entre el contexto y las opciones. Sirven para comparar números, mostrar una tendencia, proporciones o un flujo cuando explicarlo con palabras llevaría más de dos frases.
+
+- **Cómo viaja:** en el bloque `agent-ask@2`, como `visuals: [{ title?, html }]`.
+- **Cómo se renderiza:** dentro de un iframe `sandbox="allow-scripts"` con CSP `default-src 'none'`, así que no hay red: el HTML tiene que ser autocontenido (SVG, CSS o JS inline). El alto lo informa el propio iframe con `postMessage`.
+- **Tema:** el fragmento no pone fondo y usa los tokens `var(--an-text)`, `var(--an-secondary)`, `var(--an-muted)`, `var(--an-line)`, `var(--an-accent)`, `var(--an-surface)` y `var(--an-tint)`, que siguen claro y oscuro solos.
+- **Límites:** 5.000 caracteres por gráfico, título de 120. El mensaje del board entero no puede pasar de 9.000 caracteres, así que un contexto largo deja menos lugar para el gráfico; el gateway lo rechaza con un error que dice cuánto sobra.
+- **Se rechazan** los recursos externos (`<script src>`, CDN, fuentes, imágenes), `<iframe>`, `<object>`, `<embed>`, un documento entero en vez de un fragmento, y `position: fixed`.
+
+```sh
+an ask "¿Subimos el límite a 100 req/min?" --project twitch-predict --html chart.html
+```
+
+Si el archivo tiene `<title>`, ese texto es el epígrafe. Desde el MCP, `ask` acepta `visuals` con el mismo contenido inline, y sus instrucciones explican cuándo conviene usarlo y traen un ejemplo.
+
 ## Usar desde un agente
 
 ```sh

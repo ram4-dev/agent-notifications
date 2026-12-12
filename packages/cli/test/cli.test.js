@@ -1,3 +1,4 @@
+import { rmSync, writeFileSync } from 'node:fs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Client } from '@agent-notifications/core'
@@ -26,6 +27,18 @@ test('ask posts the fields and prints the id', async () => {
   assert.equal(calls[0].body.title, '¿Uso Postgres?')
   assert.deepEqual(calls[0].body.options, ['Sí', 'No'])
   assert.equal(calls[0].body.wake, 'capy:abc')
+})
+
+test('ask attaches an html file as a visual, titled from <title>', async () => {
+  const calls = []
+  const file = new URL('./chart.html', import.meta.url)
+  writeFileSync(file, '<title>Latencia p95</title><svg viewBox="0 0 10 10"><rect width="4" height="9"/></svg>')
+  try {
+    await main(['ask', '¿Subimos el límite?', '--project', 'web', '--html', file.pathname], fakeClient(calls), () => {})
+  } finally {
+    rmSync(file)
+  }
+  assert.deepEqual(calls[0].body.visuals, [{ title: 'Latencia p95', html: '<title>Latencia p95</title><svg viewBox="0 0 10 10"><rect width="4" height="9"/></svg>' }])
 })
 
 test('answers lists answered asks', async () => {

@@ -1,13 +1,49 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { z } from 'zod'
-import { KINDS, PRIORITIES, type Ask, type Client } from '@agent-notifications/core'
+import { KINDS, PRIORITIES, VISUAL_LIMITS, type Ask, type Client } from '@agent-notifications/core'
 
-export const INSTRUCTIONS = `agent-notifications es la bandeja donde le hacés preguntas a Rama (el dueño) cuando necesitás una respuesta, una decisión o una acción suya.
+const CHART_EXAMPLE = `<svg viewBox="0 0 320 96" width="100%" height="96" role="img" aria-label="Latencia por endpoint">
+  <g fill="var(--an-accent)">
+    <rect x="0" y="20" width="46" height="60" rx="5"/>
+    <rect x="58" y="48" width="46" height="32" rx="5" opacity=".55"/>
+    <rect x="116" y="8" width="46" height="72" rx="5"/>
+    <rect x="174" y="60" width="46" height="20" rx="5" opacity=".55"/>
+    <rect x="232" y="36" width="46" height="44" rx="5"/>
+  </g>
+  <g fill="var(--an-muted)" font-size="9">
+    <text x="0" y="94">feed</text><text x="58" y="94">search</text>
+    <text x="116" y="94">predict</text><text x="174" y="94">auth</text><text x="232" y="94">chat</text>
+  </g>
+</svg>`
 
-- Usá ask cuando estés trabado o necesites una decisión de producto, un secreto o una acción que solo él puede hacer. Poné el proyecto, un título que se entienda solo y el contexto mínimo para responder sin abrir nada más.
-- Después de preguntar, seguí con todo lo que no dependa de la respuesta. Usá wait_answer solo si de verdad no podés avanzar.
-- Las respuestas llegan como eventos <channel source="agent-notifications" ask_id="..."> cuando Claude Code tiene channels activos. Si no, revisalas con check_answers entre pasos. Cada respuesta que leés queda marcada como entregada.
-- Si una pregunta ya no hace falta, cancelala con cancel_ask.`
+export const INSTRUCTIONS = [
+  'agent-notifications es la bandeja donde le hacés preguntas a Rama (el dueño) cuando necesitás una respuesta, una decisión o una acción suya.',
+  '',
+  '- Usá ask cuando estés trabado o necesites una decisión de producto, un secreto o una acción que solo él puede hacer. Poné el proyecto, un título que se entienda solo y el contexto mínimo para responder sin abrir nada más.',
+  '- Después de preguntar, seguí con todo lo que no dependa de la respuesta. Usá wait_answer solo si de verdad no podés avanzar.',
+  '- Las respuestas llegan como eventos <channel source="agent-notifications" ask_id="..."> cuando Claude Code tiene channels activos. Si no, revisalas con check_answers entre pasos. Cada respuesta que leés queda marcada como entregada.',
+  '- Si una pregunta ya no hace falta, cancelala con cancel_ask.',
+  '',
+  '## Cuándo adjuntar un gráfico',
+  '',
+  'Rama responde desde el celular, sin abrir tu terminal. Un gráfico en `visuals` ayuda cuando la decisión depende de comparar números, ver una tendencia, ordenar por magnitud, mostrar proporciones, un antes y un después, o un flujo entre partes. Si explicarlo con palabras te llevaría más de dos frases, el gráfico se lee más rápido.',
+  '',
+  'No lo uses para un sí o un no, para repetir el título, ni para decorar. El contexto dice la conclusión y el gráfico la apoya: si el gráfico no cambia la respuesta, no va.',
+  '',
+  'Cómo escribirlo:',
+  '',
+  '- HTML autocontenido: SVG, CSS o JS inline. Sin <script src>, sin CDN, sin fuentes ni imágenes externas: no hay red y el gateway lo rechaza.',
+  '- Sin fondo propio: el fondo es transparente. Usá los colores del tema con var(--an-text), var(--an-secondary), var(--an-muted), var(--an-line), var(--an-accent), var(--an-surface) y var(--an-tint), así se ve bien en claro y en oscuro.',
+  '- Menos de ' + VISUAL_LIMITS.html + ' caracteres y pensado para 390 px de ancho: una columna, texto de 9 a 12 px, sin scroll. El alto lo toma del contenido.',
+  '- Un `title` corto que diga qué muestra, por ejemplo "Latencia p95 por endpoint, última hora".',
+  '- Como máximo ' + VISUAL_LIMITS.max + ' gráficos por pregunta.',
+  '',
+  'Ejemplo mínimo:',
+  '',
+  '```html',
+  CHART_EXAMPLE,
+  '```',
+].join('\n')
 
 function text(value: unknown) {
   return { content: [{ type: 'text' as const, text: typeof value === 'string' ? value : JSON.stringify(value, null, 2) }] }
@@ -26,11 +62,12 @@ export function buildServer(client: Client): McpServer {
   server.registerTool(
     'ask',
     {
-      description: 'Le hace una pregunta a Rama. Devuelve el id enseguida; la respuesta llega después.',
+      description:
+        'Le hace una pregunta a Rama. Devuelve el id enseguida; la respuesta llega después. Adjuntá un gráfico en `visuals` cuando comparar números, ver una tendencia o explicar un flujo ayude más que un párrafo.',
       inputSchema: {
         project: z.string().describe('Proyecto o repo al que corresponde'),
         title: z.string().describe('La pregunta, entendible sin más contexto'),
-        context: z.string().optional().describe('Lo mínimo para responder: qué estás haciendo, qué probaste, qué recomendás'),
+        context: z.string().optional().describe('Lo mínimo para responder: qué estás haciendo, qué probaste, qué recomendás, y la conclusión que el gráfico apoya'),
         kind: z.enum(KINDS).optional().describe('question, decision (con options) o action (algo que tiene que hacer Rama)'),
         priority: z.enum(PRIORITIES).optional().describe('p0 urgente … p3 baja; por defecto p2'),
         blocking: z.boolean().optional().describe('true si no podés seguir nada sin la respuesta'),
@@ -38,6 +75,13 @@ export function buildServer(client: Client): McpServer {
         repo: z.string().optional(),
         links: z.array(z.string()).max(10).optional(),
         wake: z.string().optional().describe('Cómo despertarte, por ejemplo capy:<threadId>'),
+        visuals: z
+          .array(z.object({ title: z.string().max(VISUAL_LIMITS.title).optional(), html: z.string().max(VISUAL_LIMITS.html) }))
+          .max(VISUAL_LIMITS.max)
+          .optional()
+          .describe(
+            'Gráficos que se renderizan junto a la pregunta, en un iframe aislado. `html` es un fragmento autocontenido (SVG, CSS o JS inline), sin recursos externos ni fondo propio, que usa los tokens var(--an-*) para adaptarse al tema claro y oscuro. `title` es el epígrafe. Ver las instrucciones del servidor.',
+          ),
       },
     },
     async (input) => text(brief(await client.ask(input))),

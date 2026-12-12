@@ -7,18 +7,22 @@ import {
   kindLabel,
   priorityLabel,
   validateAnswerInput,
+  ValidationError,
   validateAskInput,
   type Answer,
   type Ask,
   type Kind,
   type Priority,
   type Status,
+  type Visual,
 } from '@agent-notifications/core'
 import type { Caller } from './auth'
 import { team, type Team } from './board'
 import { CHANNEL, OWNER_PROFILE } from './constants'
 
 type Handle = Pick<Team, 'thread' | 'threads' | 'post' | 'reply' | 'label' | 'createSchema' | 'schemas' | 'as'>
+
+const MESSAGE_LIMIT = 9_000
 type Message = Awaited<ReturnType<Team['thread']>>['message']
 
 export class AskError extends Error {
@@ -50,7 +54,7 @@ export function registerSchemas(handle: Handle = team): Promise<unknown> {
   return Promise.all([
     handle.createSchema({
       ...ASK_SCHEMA,
-      description: 'A question, decision or action an agent needs from Rama.',
+      description: 'A question, decision or action an agent needs from Rama, with optional HTML visuals.',
       schema: {
         type: 'object',
         required: ['project', 'title', 'kind', 'priority', 'blocking', 'agent'],
@@ -58,6 +62,10 @@ export function registerSchemas(handle: Handle = team): Promise<unknown> {
           project: str, title: str, context: str, repo: str, wake: str, agent: str,
           kind: { enum: [...KINDS] }, priority: { enum: [...PRIORITIES] },
           blocking: { type: 'boolean' }, options: strs, links: strs,
+          visuals: {
+            type: 'array',
+            items: { type: 'object', required: ['html'], properties: { title: str, html: str } },
+          },
         },
       },
     }),
@@ -78,7 +86,8 @@ function render(a: ReturnType<typeof validateAskInput>, agent: string): string {
 }
 
 function dataOf(message: Message | null | undefined, schema: string): Record<string, unknown> | undefined {
-  return message?.blocks.find((b) => b.schema === schema)?.data
+  const blocks = message?.blocks.filter((b) => b.schema === schema) ?? []
+  return blocks.sort((a, b) => b.version - a.version)[0]?.data
 }
 
 export function toAsk(root: Message, replies: (Message | null)[]): Ask {
@@ -100,6 +109,7 @@ export function toAsk(root: Message, replies: (Message | null)[]): Ask {
     options: (data.options as string[] | undefined) ?? [],
     ...(data.repo ? { repo: String(data.repo) } : {}),
     links: (data.links as string[] | undefined) ?? [],
+    visuals: (data.visuals as Visual[] | undefined) ?? [],
     ...(data.wake ? { wake: String(data.wake) } : {}),
     agent: String(data.agent),
     status: (root.labels.status ?? 'open') as Status,
@@ -112,8 +122,11 @@ export async function createAsk(caller: Caller, raw: unknown): Promise<Ask> {
   const a = validateAskInput(raw)
   await ensureSchemas()
   const data = Object.fromEntries(Object.entries({ ...a, agent: caller.name }).filter(([, v]) => v !== undefined))
+  const text = `${render(a, caller.name)}\n\n${block(ASK_ID, data)}`
+  if (text.length > MESSAGE_LIMIT)
+    throw new ValidationError(`el mensaje quedaría en ${text.length} caracteres y el máximo es ${MESSAGE_LIMIT}: acortá el contexto o los gráficos`)
   const message = await team.as(caller.name).post(CHANNEL, {
-    text: `${render(a, caller.name)}\n\n${block(ASK_ID, data)}`,
+    text,
     labels: {
       an: 'ask',
       status: 'open',

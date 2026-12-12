@@ -22,18 +22,22 @@ const chunk = (type, data) => {
 
 function icon(size) {
   const rows = []
-  const bg = [15, 15, 17]
-  const fg = [124, 156, 255]
-  const cx = size / 2
+  const bg = [29, 25, 51]
   for (let y = 0; y < size; y++) {
     const row = [0]
     for (let x = 0; x < size; x++) {
-      const nx = (x - cx) / size
-      const ny = (y - cx) / size
-      const bubble = Math.hypot(nx / 0.3, (ny + 0.04) / 0.24) <= 1 || (nx > -0.2 && nx < -0.06 && ny > 0.12 && ny < 0.3 && ny - 0.12 < (nx + 0.2) * 1.3)
-      const dot = [-0.12, 0, 0.12].some((dx) => Math.hypot(nx - dx, ny + 0.04) < 0.035)
-      const [r, g, b] = bubble && !dot ? fg : bg
-      row.push(r, g, b)
+      const dx = (x + .5 - size / 2) * 50 / size
+      const dy = (y + .5 - size / 2) * 50 / size
+      const slope = Math.abs(dx) * 8.5 / 16
+      const depth = dy + slope
+      let pixel = bg
+      if (Math.abs(dx) < 16) {
+        if (Math.abs(dy + 8) + slope < 8.5)
+          pixel = dy + 8 + dx * 8.5 / 16 < 0 ? [220, 214, 255] : [167, 146, 255]
+        else if (depth >= 3.5 && depth < 8.5) pixel = [142, 119, 251]
+        else if (depth >= 11.5 && depth < 16.5) pixel = [116, 86, 237]
+      }
+      row.push(...pixel)
     }
     rows.push(Buffer.from(row))
   }

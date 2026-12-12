@@ -1,8 +1,9 @@
 import type { Metadata, Viewport } from 'next'
+import '@fontsource-variable/geist'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: 'Agent inbox',
+  title: 'Agent Inbox',
   description: 'Preguntas de tus agentes',
   appleWebApp: { capable: true, title: 'Agent inbox', statusBarStyle: 'default' },
   icons: { icon: '/icon-192.png', apple: '/apple-touch-icon.png' },
@@ -13,8 +14,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: 'cover',
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#f6f6f4' },
-    { media: '(prefers-color-scheme: dark)', color: '#0f0f11' },
+    { media: '(prefers-color-scheme: light)', color: '#fafafc' },
+    { media: '(prefers-color-scheme: dark)', color: '#151519' },
   ],
 }
 

@@ -1,3 +1,5 @@
+import { parseVisuals, VisualError, type Visual } from './visual.js'
+
 export const KINDS = ['question', 'decision', 'action'] as const
 export const PRIORITIES = ['p0', 'p1', 'p2', 'p3'] as const
 export const STATUSES = ['open', 'answered', 'delivered', 'cancelled'] as const
@@ -17,6 +19,7 @@ export interface AskInput {
   repo?: string
   links?: string[]
   wake?: string
+  visuals?: Visual[]
 }
 
 export interface Answer {
@@ -37,13 +40,15 @@ export interface Ask {
   repo?: string
   links: string[]
   wake?: string
+  visuals: Visual[]
   agent: string
   status: Status
   createdAt: string
   answer?: Answer
 }
 
-export const ASK_SCHEMA = { name: 'agent-ask', version: 1 } as const
+export const ASK_SCHEMA = { name: 'agent-ask', version: 2 } as const
+export const ASK_SCHEMA_VERSIONS = [1, 2] as const
 export const ANSWER_SCHEMA = { name: 'agent-answer', version: 1 } as const
 
 const LABEL_SAFE = /^[^\u0000-\u001f\u007f]*$/
@@ -84,12 +89,19 @@ function list(value: unknown, field: string, maxItems: number, maxLength: number
   return value.map((item, i) => str(item, `${field}[${i}]`, maxLength, true) as string)
 }
 
-export function validateAskInput(input: unknown): Required<Pick<AskInput, 'project' | 'title' | 'kind' | 'priority' | 'blocking' | 'options' | 'links'>> & Pick<AskInput, 'context' | 'repo' | 'wake'> {
+export function validateAskInput(input: unknown): Required<Pick<AskInput, 'project' | 'title' | 'kind' | 'priority' | 'blocking' | 'options' | 'links' | 'visuals'>> & Pick<AskInput, 'context' | 'repo' | 'wake'> {
   if (!input || typeof input !== 'object') throw new ValidationError('body must be a JSON object')
   const x = input as Record<string, unknown>
   const options = list(x.options, 'options', 8, 200)
   const kind = oneOf(x.kind, 'kind', KINDS, options.length ? 'decision' : 'question')
   if (x.blocking !== undefined && typeof x.blocking !== 'boolean') throw new ValidationError('blocking must be true or false')
+  let visuals: Visual[]
+  try {
+    visuals = parseVisuals(x.visuals)
+  } catch (error) {
+    if (error instanceof VisualError) throw new ValidationError(error.message)
+    throw error
+  }
   return {
     project: labelValue(str(x.project, 'project', 80, true), 'project') as string,
     title: str(x.title, 'title', 300, true) as string,
@@ -101,6 +113,7 @@ export function validateAskInput(input: unknown): Required<Pick<AskInput, 'proje
     repo: labelValue(str(x.repo, 'repo', 200, false), 'repo'),
     links: list(x.links, 'links', 10, 500),
     wake: labelValue(str(x.wake, 'wake', 200, false), 'wake'),
+    visuals,
   }
 }
 

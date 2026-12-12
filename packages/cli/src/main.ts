@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { parseArgs } from 'node:util'
 import { Client, type Ask } from '@agent-notifications/core'
 
@@ -5,6 +6,7 @@ const HELP = `an: preguntas de agentes para Rama
 
   an ask <título> --project <p> [--context <texto> | --context -] [--kind question|decision|action]
          [--priority p0|p1|p2|p3] [--blocking] [--option <o>]... [--repo <r>] [--link <url>]... [--wake <ref>]
+         [--html <archivo|->]...
                          publica una pregunta y muestra su id
   an answers             respuestas que llegaron y todavía no leíste
   an ack <id>            marca una respuesta como leída
@@ -16,6 +18,9 @@ const HELP = `an: preguntas de agentes para Rama
 
 Entorno: AN_URL (el gateway) y AN_KEY (la key de este agente).
 --wake: cómo despertarte cuando llegue la respuesta, por ejemplo capy:<threadId>.
+--html: un fragmento HTML autocontenido (SVG o CSS), sin recursos externos, para
+        mostrar un gráfico junto a la pregunta. Hasta 2, 5 KB cada uno. El <title>
+        del archivo, si lo tiene, es el título del gráfico.
 --json imprime JSON.`
 
 function duration(text: string): number {
@@ -50,6 +55,7 @@ export async function main(argv: string[], client?: Client, out: (s: string) => 
       repo: { type: 'string' },
       link: { type: 'string', multiple: true },
       wake: { type: 'string' },
+      html: { type: 'string', multiple: true },
       status: { type: 'string' },
       timeout: { type: 'string' },
       reason: { type: 'string' },
@@ -73,6 +79,11 @@ export async function main(argv: string[], client?: Client, out: (s: string) => 
     case 'ask': {
       const title = rest.join(' ')
       const context = values.context === '-' ? await readStdin() : values.context
+      const visuals = await Promise.all((values.html ?? []).map(async (file) => {
+        const html = file === '-' ? await readStdin() : await readFile(file, 'utf8')
+        const caption = /<title>([^<]{1,120})<\/title>/i.exec(html)?.[1]?.trim()
+        return caption ? { title: caption, html } : { html }
+      }))
       const ask = await api.ask({
         project: values.project ?? '',
         title,
@@ -84,6 +95,7 @@ export async function main(argv: string[], client?: Client, out: (s: string) => 
         repo: values.repo,
         links: values.link,
         wake: values.wake,
+        ...(visuals.length ? { visuals } : {}),
       })
       if (values.json) show(ask)
       else out(ask.id)
