@@ -1,0 +1,8 @@
+Agent Inbox · Demo en español
+
+Narración sintética generada con ElevenLabs, modelo Eleven v4, con la voz Matilda del catálogo de ElevenLabs.
+https://elevenlabs.io
+
+Música de fondo original, sintetizada para esta demo.
+
+El guion es propio. Se ajustaron el ritmo, los silencios y el volumen para sincronizarlos con el video. No se clonó la voz de ninguna persona.

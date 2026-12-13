@@ -175,6 +175,7 @@ dialog::backdrop { background: #16152a4d; backdrop-filter: blur(4px); }
 .notifications button[aria-checked=true] span { background: #7355dc; }
 .notifications button[aria-checked=true] span::after { transform: translateX(16px); }
 .logout { padding: 18px 0 4px; color: var(--red); }
+.site-links { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--accent); font-weight: 520; }
 .keys { padding-top: 18px; display: grid; gap: 10px; }
 .keys > strong { font-size: 14px; font-weight: 600; }
 .keys > p { color: var(--muted); font-size: 13px; }

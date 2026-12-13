@@ -1,10 +1,12 @@
 import { listAsks } from '@/lib/asks'
 import { byUrgency } from '@/lib/order'
-import { requireOwner } from '@/lib/session'
+import { owner } from '@/lib/session'
 import { Inbox } from './inbox'
+import { Landing } from './site/landing'
 
 export default async function Home() {
-  const caller = await requireOwner()
+  const caller = await owner()
+  if (!caller) return <Landing/>
   const [open, answered, delivered] = await Promise.all([
     listAsks(caller, { status: 'open' }),
     listAsks(caller, { status: 'answered' }),

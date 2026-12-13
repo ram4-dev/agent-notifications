@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useTransition, type MouseEvent } from 'rea
 import { useRouter, useSearchParams } from 'next/navigation'
 import { motion, MotionConfig } from 'motion/react'
 import {
-  ArrowLeft, ArrowUpDown, Bell, ChartColumn, Check, CheckCheck, ChevronDown, ChevronUp, CircleCheck,
+  ArrowLeft, ArrowUpDown, ArrowUpRight, Bell, ChartColumn, Check, CheckCheck, ChevronDown, ChevronUp, CircleCheck,
   CirclePause, Inbox as Tray, ListFilter, LogOut, RefreshCw, Search, X,
 } from 'lucide-react'
 import { type Ask, kindLabel } from '@agent-notifications/core'
@@ -203,6 +203,10 @@ export function Inbox({ open, recent, now }: { open: Ask[]; recent: Ask[]; now: 
         <div className="dialog-body">
           <header><h2>Preferencias</h2><button aria-label="Cerrar" className="icon" onClick={() => prefs.current?.close()}><X/></button></header>
           {preferencesOpen && <><PushToggle/><Keys/></>}
+          <div className="site-links">
+            <a href="/interes">Interés en hosting <ArrowUpRight size={15}/></a>
+            <a href="/inicio">Ver landing <ArrowUpRight size={15}/></a>
+          </div>
           <form action={logout}><button className="logout"><LogOut size={17}/>Cerrar sesión</button></form>
         </div>
       </dialog>

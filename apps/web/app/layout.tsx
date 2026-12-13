@@ -4,7 +4,7 @@ import './globals.css'
 
 export const metadata: Metadata = {
   title: 'Agent Inbox',
-  description: 'Preguntas de tus agentes',
+  description: 'Recibí las preguntas de tus agentes de IA en una bandeja, compará opciones y respondé desde el celular. Conexión por MCP, CLI o API.',
   appleWebApp: { capable: true, title: 'Agent inbox', statusBarStyle: 'default' },
   icons: { icon: '/icon-192.png', apple: '/apple-touch-icon.png' },
 }
