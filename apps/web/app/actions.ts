@@ -1,6 +1,6 @@
 'use server'
 
-import { cookies } from 'next/headers'
+import { cookies, headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import type { PushSubscription } from 'web-push'
 import { answerAsk } from '@/lib/asks'
@@ -10,8 +10,9 @@ import { COOKIE, requireOwner } from '@/lib/session'
 
 export async function login(_: unknown, form: FormData): Promise<{ error?: string }> {
   const key = String(form.get('key') ?? '').trim()
-  if (callerOfKey(key)?.role !== 'owner') return { error: 'Esa key no es la de owner.' }
-  ;(await cookies()).set(COOKIE, key, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: 180 * 86400 })
+  if ((await callerOfKey(key))?.role !== 'owner') return { error: 'Esa clave no es la de owner.' }
+  const https = (await headers()).get('x-forwarded-proto') === 'https'
+  ;(await cookies()).set(COOKIE, key, { httpOnly: true, secure: https, sameSite: 'lax', path: '/', maxAge: 180 * 86400 })
   redirect('/')
 }
 

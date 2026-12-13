@@ -175,6 +175,28 @@ dialog::backdrop { background: #16152a4d; backdrop-filter: blur(4px); }
 .notifications button[aria-checked=true] span { background: #7355dc; }
 .notifications button[aria-checked=true] span::after { transform: translateX(16px); }
 .logout { padding: 18px 0 4px; color: var(--red); }
+.keys { padding-top: 18px; display: grid; gap: 10px; }
+.keys > strong { font-size: 14px; font-weight: 600; }
+.keys > p { color: var(--muted); font-size: 13px; }
+.key-row { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.key-who { display: inline-flex; align-items: center; gap: 7px; font-weight: 540; color: var(--text); }
+.key-who svg { color: var(--muted); }
+.key-role { color: var(--muted); font-size: 12px; }
+.key-row form { margin-left: auto; }
+.key-row .icon { width: 30px; height: 30px; color: var(--muted); }
+.key-row .icon:hover { color: var(--red); background: color-mix(in srgb, var(--red) 9%, transparent); }
+.new-key-form { display: grid; gap: 7px; border-top: 1px solid var(--line); padding-top: 14px; }
+.new-key-form label { font-size: 13px; color: var(--secondary); font-weight: 540; }
+.new-key-input, .new-key { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.new-key-input { border: 1px solid var(--stroke); border-radius: 11px; padding: 5px 5px 5px 11px; background: var(--bg); color: var(--muted); }
+.new-key-input:focus-within { border-color: var(--ring); }
+.new-key-input input { flex: 1; min-width: 90px; border: 0; outline: 0; background: none; font-size: 14px; color: var(--text); }
+.new-key-input select { border: 0; background: var(--wash); color: var(--secondary); font-size: 12px; padding: 6px 4px; border-radius: 7px; }
+.new-key-input .primary { min-height: 34px; padding: 0 12px; font-size: 13px; gap: 5px; }
+.new-key { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 14px; }
+.new-key p { font-size: 13px; color: var(--secondary); }
+.new-key code { display: block; font-size: 11.5px; word-break: break-all; background: var(--bg); border: 1px solid var(--line); border-radius: 9px; padding: 9px 10px; color: var(--text); }
+.new-key .primary { justify-self: start; min-height: 34px; padding: 0 12px; font-size: 13px; }
 .toast { position: fixed; top: max(16px, env(safe-area-inset-top)); left: 50%; translate: -50%; z-index: 3; gap: 8px; animation: appear .2s ease-out; white-space: nowrap; }
 .idle, .empty { display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 8px; color: var(--muted); text-align: center; }
 .idle { height: 100%; }

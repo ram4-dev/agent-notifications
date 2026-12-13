@@ -95,6 +95,9 @@ export function validateAskInput(input: unknown): Required<Pick<AskInput, 'proje
   const options = list(x.options, 'options', 8, 200)
   const kind = oneOf(x.kind, 'kind', KINDS, options.length ? 'decision' : 'question')
   if (x.blocking !== undefined && typeof x.blocking !== 'boolean') throw new ValidationError('blocking must be true or false')
+  const wake = labelValue(str(x.wake, 'wake', 200, false), 'wake')
+  const problem = wakeProblem(wake)
+  if (problem) throw new ValidationError(problem)
   let visuals: Visual[]
   try {
     visuals = parseVisuals(x.visuals)
@@ -112,7 +115,7 @@ export function validateAskInput(input: unknown): Required<Pick<AskInput, 'proje
     options,
     repo: labelValue(str(x.repo, 'repo', 200, false), 'repo'),
     links: list(x.links, 'links', 10, 500),
-    wake: labelValue(str(x.wake, 'wake', 200, false), 'wake'),
+    wake,
     visuals,
   }
 }
@@ -124,6 +127,37 @@ export function validateAnswerInput(input: unknown): { text: string; choice?: st
   const text = str(x.text, 'text', 4000, false) ?? choice
   if (!text) throw new ValidationError('text or choice is required')
   return choice ? { text, choice } : { text }
+}
+
+export type Wake =
+  | { kind: 'capy'; threadId: string }
+  | { kind: 'http'; url: string }
+  | { kind: 'none'; ref?: string }
+
+const PRIVATE_HOST = /^(localhost|127\.|0\.0\.0\.0|10\.|192\.168\.|169\.254\.|172\.(?:1[6-9]|2\d|3[01])\.|\[::1?\]|\[fd|\[fe80)/i
+
+export function parseWake(wake?: string): Wake {
+  const value = (wake ?? '').trim()
+  if (!value) return { kind: 'none' }
+  const index = value.indexOf(':')
+  const scheme = index < 0 ? value : value.slice(0, index)
+  const target = index < 0 ? '' : value.slice(index + 1)
+  if (scheme === 'capy' && target) return { kind: 'capy', threadId: target }
+  if ((scheme === 'http' || scheme === 'https') && target) return { kind: 'http', url: value }
+  return { kind: 'none', ref: value }
+}
+
+export function wakeProblem(wake?: string): string | undefined {
+  const parsed = parseWake(wake)
+  if (parsed.kind !== 'http') return undefined
+  let url: URL
+  try {
+    url = new URL(parsed.url)
+  } catch {
+    return 'wake: esa URL no es válida'
+  }
+  if (PRIVATE_HOST.test(url.hostname)) return 'wake: la URL apunta a una dirección privada; usá un endpoint público'
+  return undefined
 }
 
 export function isAgentName(name: string): boolean {

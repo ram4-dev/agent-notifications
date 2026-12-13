@@ -74,7 +74,10 @@ export function buildServer(client: Client): McpServer {
         options: z.array(z.string()).max(8).optional().describe('Opciones para elegir, si es una decisión'),
         repo: z.string().optional(),
         links: z.array(z.string()).max(10).optional(),
-        wake: z.string().optional().describe('Cómo despertarte, por ejemplo capy:<threadId>'),
+        wake: z
+          .string()
+          .optional()
+          .describe('Cómo avisarte cuando llegue la respuesta: capy:<threadId> si corrés en un thread de Capy, o https://… para un webhook propio que recibe { event, ask }. Sin wake, la buscás con check_answers.'),
         visuals: z
           .array(z.object({ title: z.string().max(VISUAL_LIMITS.title).optional(), html: z.string().max(VISUAL_LIMITS.html) }))
           .max(VISUAL_LIMITS.max)

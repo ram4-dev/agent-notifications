@@ -8,7 +8,7 @@ export function json(body: unknown, status = 200): Response {
 
 export function handle(fn: (caller: Caller, request: Request) => Promise<Response>) {
   return async (request: Request): Promise<Response> => {
-    const caller = callerOf(request)
+    const caller = await callerOf(request)
     if (!caller) return json({ error: 'missing or unknown API key' }, 401)
     try {
       return await fn(caller, request)

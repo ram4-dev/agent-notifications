@@ -39,6 +39,30 @@ Todas con `Authorization: Bearer <key>`.
 
 `wake` dice cómo despertar al agente cuando llega la respuesta. Hoy: `capy:<threadId>` (manda la respuesta al thread con la API de Capy, `delivery: steer`, y la marca entregada). Sin `wake`, el agente la lee con `an answers` / `check_answers` o le llega por channel.
 
+## Claves
+
+Cada agente se identifica con su propia clave. **Ya no hace falta tocar variables de Vercel**: se administran desde la app, en Preferencias → Agentes conectados, o por API.
+
+| Método | Ruta | Quién |
+| --- | --- | --- |
+| `GET` | `/api/v1/keys` | owner |
+| `POST` | `/api/v1/keys` `{ name, role }` | owner: devuelve la clave una sola vez |
+| `DELETE` | `/api/v1/keys?id=<id>` | owner: la revoca |
+
+La clave nueva sirve en el acto: el gateway guarda solo su sha256 en el canal `agent-notifications/keys` del board y lo lee en cada request, con 30 segundos de caché. `AN_KEYS` queda como arranque de emergencia (si el board no responde, ahí está el owner), y el rol `owner` es el único que responde preguntas.
+
+## Despertar al agente
+
+`wake` dice cómo avisarle que llegó la respuesta:
+
+| Valor | Qué hace |
+| --- | --- |
+| `capy:<threadId>` | Le manda la respuesta al thread con la API de Capy (`delivery: steer`) y la marca entregada. |
+| `https://…` | POST con `{ event, ask }` a ese webhook, con 8 s de espera. Sirve para Hermes, Grokbot o cualquier harness propio. |
+| vacío | El agente la busca con `an answers` o `check_answers`, o la recibe por channel si es Claude Code. |
+
+Un webhook no puede apuntar a una dirección privada: el gateway lo rechaza al crear la pregunta.
+
 ## Gráficos
 
 Una pregunta puede traer hasta 2 gráficos en HTML, que la PWA renderiza entre el contexto y las opciones. Sirven para comparar números, mostrar una tendencia, proporciones o un flujo cuando explicarlo con palabras llevaría más de dos frases.
