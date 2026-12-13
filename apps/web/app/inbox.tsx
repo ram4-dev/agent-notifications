@@ -5,13 +5,14 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { motion, MotionConfig } from 'motion/react'
 import {
   ArrowLeft, ArrowUpDown, ArrowUpRight, Bell, ChartColumn, Check, CheckCheck, ChevronDown, ChevronUp, CircleCheck,
-  CirclePause, Inbox as Tray, ListFilter, LogOut, RefreshCw, Search, X,
+  CirclePause, Inbox as Tray, ListFilter, LogOut, MessagesSquare, RefreshCw, Search, X,
 } from 'lucide-react'
 import { type Ask, kindLabel } from '@agent-notifications/core'
 import { ago } from '@/lib/order'
 import { Agent, AskDetail, Brand, Empty, Priority, Project } from './components'
 import { logout } from './actions'
 import { Keys } from './keys'
+import { Members } from './members'
 import { PushToggle } from './push-toggle'
 
 const views = [
@@ -126,6 +127,7 @@ export function Inbox({ open, recent, now }: { open: Ask[]; recent: Ask[]; now: 
             {view === i && <motion.span className="highlight" layoutId="active" transition={{type: 'spring', stiffness: 430, damping: 36}}/>}
             <Icon size={18}/><span>{label}</span>{i < 2 && <small>{i ? blocking.length : open.length}</small>}
           </button>)}
+          <button onClick={() => router.push('/conversations')} aria-label="Conversaciones"><MessagesSquare size={18}/><span>Chat</span></button>
         </nav>
         <div className="projects">
           <h2>Proyectos</h2>
@@ -202,7 +204,7 @@ export function Inbox({ open, recent, now }: { open: Ask[]; recent: Ask[]; now: 
       <dialog ref={prefs} aria-label="Preferencias" onClose={() => setPreferencesOpen(false)} onClick={event => { if (event.target === event.currentTarget) prefs.current?.close() }}>
         <div className="dialog-body">
           <header><h2>Preferencias</h2><button aria-label="Cerrar" className="icon" onClick={() => prefs.current?.close()}><X/></button></header>
-          {preferencesOpen && <><PushToggle/><Keys/></>}
+          {preferencesOpen && <><PushToggle/><Keys/><Members/></>}
           <div className="site-links">
             <a href="/interes">Interés en hosting <ArrowUpRight size={15}/></a>
             <a href="/inicio">Ver landing <ArrowUpRight size={15}/></a>
