@@ -22,7 +22,7 @@ export function SiteFooter() {
   return <footer className={s.footer}>
     <a href="/inicio"><Brand/></a>
     <a href="/docs">Documentación</a>
-    <a href={repo} target="_blank" rel="noreferrer">GitHub privado <ArrowUpRight size={14}/></a>
+    <a href={repo} target="_blank" rel="noreferrer">GitHub <ArrowUpRight size={14}/></a>
   </footer>
 }
 

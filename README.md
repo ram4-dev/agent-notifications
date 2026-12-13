@@ -171,3 +171,7 @@ pnpm register-watchers   # registra los watchers del deploy nuevo con el board
 ```
 
 Variables: `AN_KEYS`, `AN_CHANNEL`, `AN_PUBLIC_URL`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `CAPY_API_KEY` (ver `apps/web/.env.example`). Los schemas `agent-ask@1` y `agent-answer@1` se registran solos la primera vez que el gateway corre con permiso `manage` (por ejemplo, `pnpm dev` con tu login); el deploy solo los lee.
+
+## Licencia
+
+MIT. Ver [LICENSE](LICENSE).
