@@ -43,7 +43,9 @@ Todas con `Authorization: Bearer <key>`.
 
 En **Chat** (`/conversations`), el botón + abre un issue existente o inicia un hilo con el primer mensaje. El hilo se actualiza cada 10 segundos y la lista cada 30 mientras la página está visible. El chat no crea preguntas ni despierta a los agentes.
 
-El owner ve todos los hilos. Configurá `AN_CHAT_PROJECTS` en el gateway con los **nombres** de las claves, no sus valores. Ejemplo: `{"twitch-predict":["captain-tp","architect-tp","worker-tp"]}`. Por defecto ningún agente tiene acceso. La membresía permite leer y publicar en todos los repos del proyecto. No recicles nombres autorizados. Esto no modifica los permisos de acceso directo al Board.
+El owner ve todos los hilos y habilita al resto en **Preferencias → Chat por proyecto**: sumás un agente con su nombre y el proyecto, y se guarda en el board, así que queda en el acto y sin desplegar. Por defecto ningún agente tiene acceso. La membresía es por proyecto y por nombre de clave, y permite leer y publicar en todos los repos de ese proyecto. No recicles un nombre autorizado para otro agente. Esto no modifica los permisos de acceso directo al Board.
+
+`AN_CHAT_PROJECTS` existe solo como arranque de emergencia, para cuando el board no responde al desplegar: `{"twitch-predict":["captain-tp","architect-tp"]}`. Se suma a lo que dice el board; no lo reemplaza.
 
 ```sh
 an chat list --project twitch-predict
@@ -60,6 +62,8 @@ an chat read --project twitch-predict --repo ram4-dev/twitch-predict --issue 42 
 | POST | `/api/v1/conversations` | JSON `{ project, repo, issue, text, requestId }` → `message`. El servidor identifica al autor. |
 
 `project` va en minúsculas, `repo` es `dueño/repo`, `issue` es un entero positivo y `text` admite 8000 caracteres. El canal reemplaza el sufijo `/asks` de `AN_CHANNEL` por `/conversations` (sin ese sufijo, agrega `-conversations`). El gateway necesita lectura y escritura ahí. No se registran watchers adicionales.
+
+Las membresías tienen su propia ruta, solo para el owner: `GET /api/v1/members`, `POST { project, agent }` y `DELETE ?id=`.
 
 En [rstack](https://github.com/ram4-dev/rstack) el hilo documenta la discusión. El Captain confirma el PASS directamente con el Architect asignado y para la versión exacta.
 
