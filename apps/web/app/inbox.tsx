@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { motion, MotionConfig } from 'motion/react'
 import {
   ArrowLeft, ArrowUpDown, Bell, ChartColumn, Check, CheckCheck, ChevronDown, ChevronUp, CircleCheck,
-  CirclePause, Inbox as Tray, ListFilter, LogOut, RefreshCw, Search, X,
+  CirclePause, Inbox as Tray, ListFilter, LogOut, MessagesSquare, RefreshCw, Search, X,
 } from 'lucide-react'
 import { type Ask, kindLabel } from '@agent-notifications/core'
 import { ago } from '@/lib/order'
@@ -126,6 +126,7 @@ export function Inbox({ open, recent, now }: { open: Ask[]; recent: Ask[]; now: 
             {view === i && <motion.span className="highlight" layoutId="active" transition={{type: 'spring', stiffness: 430, damping: 36}}/>}
             <Icon size={18}/><span>{label}</span>{i < 2 && <small>{i ? blocking.length : open.length}</small>}
           </button>)}
+          <button onClick={() => router.push('/conversations')} aria-label="Conversaciones"><MessagesSquare size={18}/><span>Chat</span></button>
         </nav>
         <div className="projects">
           <h2>Proyectos</h2>

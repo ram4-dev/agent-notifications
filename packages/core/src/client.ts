@@ -1,4 +1,5 @@
 import type { Ask, AskInput } from './ask.js'
+import { chatPost, projectName, topicOf, type ChatMessage, type Conversation, type Topic } from './chat.js'
 
 export interface ClientOptions {
   url: string
@@ -56,6 +57,21 @@ export class Client {
 
   answers(): Promise<Ask[]> {
     return this.list({ status: 'answered' })
+  }
+
+  conversations(project: string, before?: string): Promise<{ conversations: Conversation[]; older: string | null }> {
+    const query = new URLSearchParams({ project: projectName(project) })
+    if (before) query.set('before', before)
+    return this.#call('GET', `/conversations?${query}`)
+  }
+
+  conversation(topic: Topic): Promise<{ messages: ChatMessage[] }> {
+    const { project, repo, issue } = topicOf(topic)
+    return this.#call('GET', `/conversations?${new URLSearchParams({ project, repo, issue: String(issue) })}`)
+  }
+
+  postMessage(topic: Topic, text: string, requestId: string = crypto.randomUUID()): Promise<{ message: ChatMessage }> {
+    return this.#call('POST', '/conversations', chatPost({ ...topic, text, requestId }))
   }
 
   ack(id: string): Promise<Ask> {
