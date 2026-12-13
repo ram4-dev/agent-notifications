@@ -9,12 +9,12 @@ export const VISUAL_CSP = "default-src 'none'; style-src 'unsafe-inline'; script
 
 export const VISUAL_BASE_CSS = `:root{color-scheme:light dark;--an-text:light-dark(#1c1b25,#f4f3fb);--an-secondary:light-dark(#50505e,#c0bfcb);--an-muted:light-dark(#6c6c7b,#a4a4b2);--an-line:light-dark(#e6e6ec,#303039);--an-accent:light-dark(#6244d8,#b6a4ff);--an-surface:light-dark(#ffffff,#1b1b20);--an-tint:light-dark(#f2efff,#2c2642)}
 html,body{margin:0;padding:0;background:transparent;color:var(--an-text);font:13px/1.45 'Geist Variable',system-ui,-apple-system,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
-body{padding:0 14px 14px}
+body{padding:0 14px 14px;display:flow-root}
 svg{max-width:100%}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
 th,td{text-align:left;padding:4px 6px;border-bottom:1px solid var(--an-line)}
 th{color:var(--an-muted);font-weight:550}`
 
-const VISUAL_RESIZE = `(function(){var d=document.documentElement;function post(){parent.postMessage({an:'visual',height:Math.ceil(d.scrollHeight)},'*')}try{new ResizeObserver(post).observe(d)}catch(e){}addEventListener('load',post);post();setTimeout(post,140)})()`
+const VISUAL_RESIZE = `(function(){var b=document.body;function post(){parent.postMessage({an:'visual',height:Math.ceil(b.getBoundingClientRect().height)+1},'*')}try{new ResizeObserver(post).observe(b)}catch(e){}addEventListener('load',post);addEventListener('resize',post);post();setTimeout(post,140);setTimeout(post,600)})()`
 
 export class VisualError extends Error {}
 
