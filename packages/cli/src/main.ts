@@ -1,6 +1,11 @@
+import { spawn } from 'node:child_process'
+import { mkdirSync, openSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
+import { homedir } from 'node:os'
+import { join } from 'node:path'
 import { parseArgs } from 'node:util'
-import { Client, type Ask } from '@agent-notifications/core'
+import { Client, parseWake, type Ask } from '@agent-notifications/core'
+import { commandFor, type Command } from './adapters.js'
 
 const HELP = `an: preguntas de agentes para Rama
 
@@ -15,6 +20,9 @@ const HELP = `an: preguntas de agentes para Rama
   an wait <id> [--timeout 10m]
                          espera la respuesta (solo si de verdad no podés seguir)
   an cancel <id> [--reason <texto>]
+  an watch               queda escuchando y entrega cada respuesta al harness que
+                         la pregunta nombró en --wake: codex:<sesión>, opencode:<sesión>,
+                         pi:<sesión>, claude:<sesión> o shell:<comando>
 
 Entorno: AN_URL (el gateway) y AN_KEY (la key de este agente).
 --wake: cómo despertarte cuando llegue la respuesta, por ejemplo capy:<threadId>.
@@ -33,6 +41,46 @@ async function readStdin(): Promise<string> {
   const chunks: Buffer[] = []
   for await (const chunk of process.stdin) chunks.push(chunk as Buffer)
   return Buffer.concat(chunks).toString('utf8')
+}
+
+function logFile(id: string): string {
+  const dir = join(homedir(), '.agent-notifications', 'logs')
+  mkdirSync(dir, { recursive: true })
+  return join(dir, `${id}.log`)
+}
+
+export function deliver(ask: Ask, out: (text: string) => void = console.log): 'sent' | 'skip' | 'none' {
+  if (ask.status !== 'answered' || !ask.answer) return 'none'
+  const wake = parseWake(ask.wake)
+  if (wake.kind === 'capy' || wake.kind === 'http') return 'skip'
+  const command = commandFor(ask)
+  if (!command) {
+    out(`${ask.id} sin wake reconocido (${ask.wake ?? 'ninguno'}): lo lee el agente con an answers`)
+    return 'skip'
+  }
+  run(command, ask.id, out)
+  return 'sent'
+}
+
+function run(command: Command, id: string, out: (text: string) => void): void {
+  const log = logFile(id)
+  const child = spawn(command.file, command.args, {
+    detached: command.background,
+    stdio: command.background ? ['ignore', openSync(log, 'a'), openSync(log, 'a')] : ['ignore', 'ignore', 'pipe'],
+    env: { ...process.env, ...command.env },
+  })
+  if (command.background) {
+    child.unref()
+    out(`${id} entregada a ${command.note}; log en ${log}`)
+    return
+  }
+  let errors = ''
+  child.stderr?.on('data', (chunk) => {
+    errors += String(chunk)
+  })
+  child.on('exit', (code) => {
+    out(code === 0 ? `${id} entregada a ${command.note}` : `${id} falló en ${command.note} (${code}): ${errors.trim().split('\n').slice(-2).join(' ')}`)
+  })
 }
 
 export function format(ask: Ask): string {
@@ -59,6 +107,8 @@ export async function main(argv: string[], client?: Client, out: (s: string) => 
       status: { type: 'string' },
       timeout: { type: 'string' },
       reason: { type: 'string' },
+      once: { type: 'boolean' },
+      interval: { type: 'string' },
       json: { type: 'boolean' },
       help: { type: 'boolean', short: 'h' },
     },
@@ -121,6 +171,22 @@ export async function main(argv: string[], client?: Client, out: (s: string) => 
     case 'cancel':
       show(await api.cancel(id(), values.reason))
       return 0
+    case 'watch': {
+      const seconds = Math.max(1, Number(values.interval ?? 5))
+      const seen = new Set<string>()
+      for (;;) {
+        const waiting = await api.answers()
+        for (const ask of waiting) {
+          if (seen.has(ask.id)) continue
+          const delivery = deliver(ask, out)
+          if (delivery === 'skip') continue
+          if (delivery === 'sent') await api.ack(ask.id)
+          seen.add(ask.id)
+        }
+        if (values.once) return 0
+        await new Promise((resolve) => setTimeout(resolve, seconds * 1000))
+      }
+    }
     default:
       throw new Error(`comando desconocido: ${command}. Probá an help`)
   }

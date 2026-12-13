@@ -77,7 +77,7 @@ export function buildServer(client: Client): McpServer {
         wake: z
           .string()
           .optional()
-          .describe('Cómo avisarte cuando llegue la respuesta: capy:<threadId> si corrés en un thread de Capy, o https://… para un webhook propio que recibe { event, ask }. Sin wake, la buscás con check_answers.'),
+          .describe('Cómo avisarte cuando llegue la respuesta: capy:<threadId> si corrés en un thread de Capy; https://… para un webhook propio; codex:<sesión>, opencode:<sesión>, pi:<sesión>, claude:<sesión> o shell:<comando> si hay un an watch corriendo en esta máquina. Sin wake, la buscás con check_answers.'),
         visuals: z
           .array(z.object({ title: z.string().max(VISUAL_LIMITS.title).optional(), html: z.string().max(VISUAL_LIMITS.html) }))
           .max(VISUAL_LIMITS.max)

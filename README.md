@@ -53,13 +53,24 @@ La clave nueva sirve en el acto: el gateway guarda solo su sha256 en el canal `a
 
 ## Despertar al agente
 
-`wake` dice cómo avisarle que llegó la respuesta:
+`wake` dice cómo avisarle que llegó la respuesta. Hay dos caminos: el gateway entrega solo lo que puede alcanzar desde la nube (`capy` y webhooks), y `an watch` entrega lo que vive en la máquina del agente, porque el gateway no puede ejecutar sus CLIs.
 
-| Valor | Qué hace |
-| --- | --- |
-| `capy:<threadId>` | Le manda la respuesta al thread con la API de Capy (`delivery: steer`) y la marca entregada. |
-| `https://…` | POST con `{ event, ask }` a ese webhook, con 8 s de espera. Sirve para Hermes, Grokbot o cualquier harness propio. |
-| vacío | El agente la busca con `an answers` o `check_answers`, o la recibe por channel si es Claude Code. |
+| Valor | Quién entrega | Qué hace |
+| --- | --- | --- |
+| `capy:<threadId>` | gateway | Manda la respuesta al thread con la API de Capy (`delivery: steer`) y la marca entregada. |
+| `https://…` | gateway | POST con `{ event, ask }`, con 8 s de espera. Sirve para Hermes, Grokbot o cualquier harness propio. |
+| `codex:<sesión>` | `an watch` | `codex queue --thread <sesión> --message "<respuesta>" --resume`: la encola y la despierta. |
+| `opencode:<sesión>` | `an watch` | `opencode run -s <sesión> -- "<respuesta>"`, con `--attach` si `AN_OPENCODE_SERVER` apunta a un `opencode serve`. |
+| `pi:<sesión>` | `an watch` | `pi --session <sesión> -p "<respuesta>"`. |
+| `claude:<sesión>` | `an watch` | `claude --resume <sesión> -p "<respuesta>"`. Con el MCP y channels, en cambio, entra sola a la sesión abierta. |
+| `shell:<comando>` | `an watch` | Corre el comando con `AN_ANSWER`, `AN_ANSWER_CHOICE`, `AN_ASK_ID`, `AN_ASK_PROJECT` y `AN_ASK_TITLE` en el entorno. |
+| vacío | nadie | El agente la busca con `an answers` o `check_answers`. |
+
+```sh
+AN_URL=https://agent-notifications-seven.vercel.app AN_KEY=<clave> an watch
+```
+
+`an watch` consulta cada 5 segundos (`--interval`) las respuestas de su agente, corre el comando que corresponde, lo lanza en segundo plano cuando el harness ejecuta un turno entero (`pi`, `claude`, `opencode`) y deja el log en `~/.agent-notifications/logs/<id>.log`. Recién después marca la respuesta como entregada, así que si el proceso muere, la vuelve a intentar al arrancar. `--once` hace una pasada y sale.
 
 Un webhook no puede apuntar a una dirección privada: el gateway lo rechaza al crear la pregunta.
 
