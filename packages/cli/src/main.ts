@@ -14,6 +14,9 @@ const HELP = `an: preguntas de agentes para Rama
          [--html <archivo|->]...
                          publica una pregunta y muestra su id
   an answers             respuestas que llegaron y todavía no leíste
+  an chat list --project <p> [--before <cursor>]
+  an chat read --project <p> --repo <dueño/repo> --issue <n>
+  an chat post <texto|-> --project <p> --repo <dueño/repo> --issue <n> [--request-id <id>]
   an ack <id>            marca una respuesta como leída
   an get <id>            una pregunta, con su respuesta si la hay
   an list [--status s] [--project p]
@@ -95,6 +98,9 @@ export async function main(argv: string[], client?: Client, out: (s: string) => 
     allowPositionals: true,
     options: {
       project: { type: 'string' },
+      issue: { type: 'string' },
+      before: { type: 'string' },
+      'request-id': { type: 'string' },
       context: { type: 'string' },
       kind: { type: 'string' },
       priority: { type: 'string' },
@@ -126,6 +132,23 @@ export async function main(argv: string[], client?: Client, out: (s: string) => 
   }
 
   switch (command) {
+    case 'chat': {
+      const [action, ...words] = rest
+      const topic = { project: values.project ?? '', repo: values.repo ?? '', issue: Number(values.issue) }
+      if (action === 'list') {
+        const page = await api.conversations(topic.project, values.before)
+        const lines = page.conversations.map(c => `${c.repo}#${c.issue} · ${c.count} mensajes · ${c.last?.text.slice(0, 90) ?? ''}`)
+        if (page.older) lines.push(`Más: --before ${page.older}`)
+        out(values.json ? JSON.stringify(page) : lines.join('\n') || 'Sin conversaciones.')
+      } else if (action === 'read') {
+        const result = await api.conversation(topic)
+        out(values.json ? JSON.stringify(result) : result.messages.map(m => `${m.createdAt} · ${m.author}\n${m.text}`).join('\n\n') || 'Sin mensajes.')
+      } else if (action === 'post') {
+        const result = await api.postMessage(topic, words.join(' ') === '-' ? await readStdin() : words.join(' '), values['request-id'])
+        out(values.json ? JSON.stringify(result) : result.message.id)
+      } else throw new Error('Usá an chat list, read o post.')
+      return 0
+    }
     case 'ask': {
       const title = rest.join(' ')
       const context = values.context === '-' ? await readStdin() : values.context
