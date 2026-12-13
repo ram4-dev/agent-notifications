@@ -12,6 +12,7 @@ import { ago } from '@/lib/order'
 import { Agent, AskDetail, Brand, Empty, Priority, Project } from './components'
 import { logout } from './actions'
 import { Keys } from './keys'
+import { Members } from './members'
 import { PushToggle } from './push-toggle'
 
 const views = [
@@ -203,7 +204,7 @@ export function Inbox({ open, recent, now }: { open: Ask[]; recent: Ask[]; now: 
       <dialog ref={prefs} aria-label="Preferencias" onClose={() => setPreferencesOpen(false)} onClick={event => { if (event.target === event.currentTarget) prefs.current?.close() }}>
         <div className="dialog-body">
           <header><h2>Preferencias</h2><button aria-label="Cerrar" className="icon" onClick={() => prefs.current?.close()}><X/></button></header>
-          {preferencesOpen && <><PushToggle/><Keys/></>}
+          {preferencesOpen && <><PushToggle/><Keys/><Members/></>}
           <form action={logout}><button className="logout"><LogOut size={17}/>Cerrar sesión</button></form>
         </div>
       </dialog>

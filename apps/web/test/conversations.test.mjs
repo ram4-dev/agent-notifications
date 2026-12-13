@@ -2,24 +2,21 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { board } from '@vercel/board'
 import { local } from '@vercel/board/backend-local'
-import { canChat, conversations } from '../lib/conversations.ts'
+import { conversations } from '../lib/conversations.ts'
+import { canChat, membershipInput, permissions } from '../lib/membership-rules.ts'
 
 const topic = { project: 'demo', repo: 'user/repo', issue: 7 }
 const post = { ...topic, text: 'v1', requestId: 'first' }
 
-test('project membership is opt-in; only the owner can list across projects', t => {
-  const old = process.env.AN_CHAT_PROJECTS
-  t.after(() => {
-    if (old === undefined) delete process.env.AN_CHAT_PROJECTS
-    else process.env.AN_CHAT_PROJECTS = old
-  })
-  process.env.AN_CHAT_PROJECTS = '{"demo":["worker","architect"]}'
+test('membership is opt-in, per project, and the owner sees everything', () => {
+  const allowed = canChat({ name: 'rama', role: 'owner' }, undefined, new Map())
+  assert.equal(allowed, true)
   const worker = { name: 'worker', role: 'agent' }
-  assert.equal(canChat(worker, 'demo'), true)
-  assert.equal(canChat(worker, 'other'), false)
-  assert.equal(canChat(worker, undefined), false)
-  assert.equal(canChat({ ...worker, name: 'stranger' }, 'demo'), false)
-  assert.equal(canChat({ name: 'rama', role: 'owner' }, undefined), true)
+  const projects = new Map([['demo', new Set(['worker'])]])
+  assert.equal(canChat(worker, 'demo', projects), true)
+  assert.equal(canChat(worker, 'other', projects), false)
+  assert.equal(canChat(worker, undefined, projects), false)
+  assert.equal(canChat({ ...worker, name: 'stranger' }, 'demo', projects), false)
 })
 
 test('concurrent agents share an issue, deduplicate retries and leave asks alone', async t => {
@@ -38,4 +35,21 @@ test('concurrent agents share an issue, deduplicate retries and leave asks alone
   assert.equal((await chat.list('other')).conversations.length, 1)
   assert.deepEqual(await chat.read({ ...topic, issue: 99 }), { messages: [] })
   assert.equal((await team.threads({ channel: 'demo/asks' })).threads.length, 0)
+})
+
+test('membership merges what the app granted with the emergency bootstrap', () => {
+  const records = [{ value: { project: 'twitch-predict', agent: 'architect' } }, { value: { project: 'bad project', agent: 'x y' } }]
+  const map = permissions('{"demo":["bootstrap"],"roto":"no-es-lista"}', records)
+  assert.equal(map.get('twitch-predict')?.has('architect'), true)
+  assert.equal(map.get('demo')?.has('bootstrap'), true)
+  assert.equal(map.has('bad project'), false)
+  assert.equal(map.has('roto'), false)
+  assert.equal(permissions('{', []).size, 0)
+  assert.equal(permissions(undefined, []).size, 0)
+})
+
+test('membership input normalizes the agent and refuses a bad project', () => {
+  assert.deepEqual(membershipInput('r4code', ' Architect '), { project: 'r4code', agent: 'architect' })
+  assert.throws(() => membershipInput('R4Code', 'architect'), /minúsculas/)
+  assert.throws(() => membershipInput('r4code', 'Ar Chi'), /minúsculas/)
 })

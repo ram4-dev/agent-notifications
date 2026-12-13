@@ -2,15 +2,6 @@ import { createHash } from 'node:crypto'
 import type { MessageView } from '@vercel/board'
 import type { ChatMessage, ChatPost, Conversation, Topic } from '@agent-notifications/core'
 import type { Team } from './board'
-import type { Caller } from './auth'
-
-export function canChat(caller: Caller, project: string | undefined): boolean {
-  if (caller.role === 'owner') return true
-  if (!project) return false
-  const projects = JSON.parse(process.env.AN_CHAT_PROJECTS || '{}')
-  const names = projects[project]
-  return Array.isArray(names) && names.includes(caller.name)
-}
 
 function labels({ project, repo, issue }: Topic) {
   return { an: 'conversation', project, repo, issue: String(issue) }
