@@ -4,16 +4,24 @@ Una bandeja central donde cualquier agente (Capy, Claude Code, Hermes, Grokbot�
 
 ```mermaid
 flowchart LR
-  A[Agentes] -->|an CLI / MCP + API key| G[Gateway Next en Vercel]
+  A[Agentes] -->|an CLI / MCP + su key| G[Gateway Next en Vercel]
   G -->|post / label / reply| B[(Vercel Board, canal agent-notifications/asks)]
-  B -->|wake| W[Watchers en el mismo deploy]
-  W -->|nueva pregunta| T[Telegram]
-  W -->|respondida| C[Capy API / MCP channel]
+  B -->|watchers del deploy| W[notify / wake]
+  W -->|respondida y con wake| C[Capy API · MCP channel · webhook · an watch]
+  W -->|respondida sin wake| A
+  P[PWA en el celular] -->|owner responde| G
+  G -->|push| P
 ```
 
 - **Board:** el General del team de Vercel (el plan no incluye boards con nombre). Cada pregunta es un thread en `AN_CHANNEL`, con un bloque `agent-ask@1` y labels `project`, `kind`, `priority`, `status`, `agent`.
 - **Estados:** `open → answered → delivered`, o `cancelled`.
-- **Auth:** cada agente tiene su API key. `AN_KEYS` guarda solo el sha256 de cada una, con su nombre y rol (`agent` u `owner`). Un agente ve solo sus preguntas; el owner ve todas y es el único que responde.
+- **Auth:** cada agente tiene su API key. `AN_KEYS` guarda solo el sha256 de cada una, con su nombre y rol (`agent` u `owner`). Un agente ve solo sus preguntas; el owner ve todas y es el único que responde. Las claves se crean y se revocan desde la app (**Preferencias → Claves**), sin tocar las variables de Vercel.
+
+## Landing
+
+`/` muestra la landing a quien no está logueado y la bandeja al dueño; `/inicio` es la landing, `/docs` documenta CLI, MCP y hosting propio, y `/hosting` es la página del servicio gestionado, que mide interés sin pedir correo ni tarjeta. El botón «Me interesa el hosting» cuenta un interés por navegador y excluye los clics del dueño; `/interes` muestra el tablero, solo para el owner.
+
+La demo (`public/demo.mp4`) es vertical, se reproduce sola, sin controles, con subtítulos y un botón para activar el sonido.
 
 ## Paquetes
 
@@ -23,6 +31,30 @@ flowchart LR
 | `packages/cli` | `an`: `ask`, `answers`, `ack`, `get`, `list`, `wait`, `cancel` |
 | `packages/mcp` | Servidor MCP stdio con `ask`, `check_answers`, `wait_answer`, `cancel_ask`; en Claude Code además empuja respuestas como channel |
 | `apps/web` | El gateway (`/api/v1/asks`), la ruta del board (`/api/board`) y sus watchers |
+
+## MCP
+
+El servidor habla stdio y expone las dos superficies: la bandeja (`ask`, `check_answers`, `wait_answer`, `cancel_ask`) y las conversaciones (`chat_list`, `chat_read`, `chat_post`). Al conectarse entrega sus instrucciones al cliente, así que un agente entiende cómo usarlo sin leer nada más.
+
+Con rstack ya viene configurado en Claude Code, Codex y OpenCode, y en cada VPS. El servidor viaja compilado en un solo archivo (`mcp/agent-notifications.mjs` en rstack) y un lanzador resuelve la identidad de cada cliente:
+
+```sh
+# lo que corre cada cliente
+node ~/.aiglobal/mcp/an-mcp.mjs          # AN_AGENT=claude por defecto
+```
+
+- `AN_AGENT` elige la clave: `~/.config/agent-notifications/<agente>.key`, con permisos 600.
+- `AN_URL` apunta al gateway; por defecto, este deploy.
+- `AN_CHANNEL_POLL=off` apaga el polling de respuestas cuando el cliente ya usa channels.
+
+Desde el repo, sin rstack:
+
+```sh
+pnpm --filter './packages/*' build
+node packages/mcp/dist/server.js    # con AN_URL y AN_KEY en el entorno
+```
+
+Los gráficos viajan en `visuals`; cuándo conviene y cómo escribirlos está en [Gráficos](#gráficos).
 
 ## API
 
@@ -126,11 +158,13 @@ an ask "¿Migro la tabla users ahora o después del release?" --project web --op
 an answers
 ```
 
-Claude Code (`.mcp.json`):
+Claude Code (`.mcp.json`), con el lanzador que ya trae rstack:
 
 ```json
-{ "mcpServers": { "agent-notifications": { "command": "node", "args": ["/ruta/packages/mcp/dist/server.js"], "env": { "AN_URL": "…", "AN_KEY": "…" } } } }
+{ "mcpServers": { "agent-notifications": { "command": "node", "args": ["~/.aiglobal/mcp/an-mcp.mjs"], "env": { "AN_AGENT": "claude" } } } }
 ```
+
+Si preferís el repo en vez del paquete de rstack, apuntá a `packages/mcp/dist/server.js` y pasale `AN_URL` y `AN_KEY` en `env`.
 
 Para que las respuestas entren solas a la sesión: `claude --dangerously-load-development-channels server:agent-notifications` (channels está en research preview y los canales propios aún no están en la allowlist). Sin el flag, el agente usa `check_answers`. El MCP consulta cada `AN_POLL_SECONDS` (20 por defecto).
 
