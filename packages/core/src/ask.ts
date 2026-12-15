@@ -89,11 +89,13 @@ function list(value: unknown, field: string, maxItems: number, maxLength: number
   return value.map((item, i) => str(item, `${field}[${i}]`, maxLength, true) as string)
 }
 
-export function validateAskInput(input: unknown): Required<Pick<AskInput, 'project' | 'title' | 'kind' | 'priority' | 'blocking' | 'options' | 'links' | 'visuals'>> & Pick<AskInput, 'context' | 'repo' | 'wake'> {
+export function validateAskInput(input: unknown): Required<Pick<AskInput, 'project' | 'title' | 'context' | 'kind' | 'priority' | 'blocking' | 'options' | 'links' | 'visuals'>> & Pick<AskInput, 'repo' | 'wake'> {
   if (!input || typeof input !== 'object') throw new ValidationError('body must be a JSON object')
   const x = input as Record<string, unknown>
+  const context = str(x.context, 'context', 6000, true) as string
   const options = list(x.options, 'options', 8, 200)
   const kind = oneOf(x.kind, 'kind', KINDS, options.length ? 'decision' : 'question')
+  if (kind === 'decision' && options.length < 2) throw new ValidationError('decision requires at least 2 options')
   if (x.blocking !== undefined && typeof x.blocking !== 'boolean') throw new ValidationError('blocking must be true or false')
   const wake = labelValue(str(x.wake, 'wake', 200, false), 'wake')
   const problem = wakeProblem(wake)
@@ -108,7 +110,7 @@ export function validateAskInput(input: unknown): Required<Pick<AskInput, 'proje
   return {
     project: labelValue(str(x.project, 'project', 80, true), 'project') as string,
     title: str(x.title, 'title', 300, true) as string,
-    context: str(x.context, 'context', 6000, false),
+    context,
     kind,
     priority: oneOf(x.priority, 'priority', PRIORITIES, 'p2'),
     blocking: x.blocking === true,

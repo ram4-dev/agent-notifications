@@ -19,7 +19,7 @@ function fakeClient(calls) {
 test('ask posts the fields and prints the id', async () => {
   const calls = []
   const lines = []
-  const code = await main(['ask', '¿Uso', 'Postgres?', '--project', 'web', '--option', 'Sí', '--option', 'No', '--priority', 'p1', '--wake', 'capy:abc'], fakeClient(calls), (s) => lines.push(s))
+  const code = await main(['ask', '¿Uso', 'Postgres?', '--project', 'web', '--context', 'necesito elegir la base', '--option', 'Sí', '--option', 'No', '--priority', 'p1', '--wake', 'capy:abc'], fakeClient(calls), (s) => lines.push(s))
   assert.equal(code, 0)
   assert.deepEqual(lines, ['m1'])
   assert.equal(calls[0].url, 'http://x/api/v1/asks')
@@ -34,11 +34,21 @@ test('ask attaches an html file as a visual, titled from <title>', async () => {
   const file = new URL('./chart.html', import.meta.url)
   writeFileSync(file, '<title>Latencia p95</title><svg viewBox="0 0 10 10"><rect width="4" height="9"/></svg>')
   try {
-    await main(['ask', '¿Subimos el límite?', '--project', 'web', '--html', file.pathname], fakeClient(calls), () => {})
+    await main(['ask', '¿Subimos el límite?', '--project', 'web', '--context', 'el límite actual es 60', '--html', file.pathname], fakeClient(calls), () => {})
   } finally {
     rmSync(file)
   }
   assert.deepEqual(calls[0].body.visuals, [{ title: 'Latencia p95', html: '<title>Latencia p95</title><svg viewBox="0 0 10 10"><rect width="4" height="9"/></svg>' }])
+})
+
+test('ask rejects a missing context or an incomplete decision before calling the gateway', async () => {
+  const calls = []
+  await assert.rejects(main(['ask', '¿Migro?', '--project', 'web', '--kind', 'decision'], fakeClient(calls), () => {}), /context/)
+  assert.equal(calls.length, 0)
+  await assert.rejects(main(['ask', '¿Migro?', '--project', 'web', '--context', 'hay que migrar la tabla', '--kind', 'decision', '--option', 'Ahora'], fakeClient(calls), () => {}), /at least 2 options/)
+  assert.equal(calls.length, 0)
+  await assert.rejects(main(['ask', '¿Migro?', '--project', 'web', '--context', 'hay que migrar la tabla', '--kind', 'decision'], fakeClient(calls), () => {}), /at least 2 options/)
+  assert.equal(calls.length, 0)
 })
 
 test('answers lists answered asks', async () => {

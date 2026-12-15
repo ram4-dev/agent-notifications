@@ -4,15 +4,16 @@ import { readFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
-import { Client, parseWake, type Ask } from '@agent-notifications/core'
+import { Client, parseWake, validateAskInput, type Ask } from '@agent-notifications/core'
 import { commandFor, type Command } from './adapters.js'
 
 const HELP = `an: preguntas de agentes para Rama
 
-  an ask <título> --project <p> [--context <texto> | --context -] [--kind question|decision|action]
+  an ask <título> --project <p> --context <texto>|--context - [--kind question|decision|action]
          [--priority p0|p1|p2|p3] [--blocking] [--option <o>]... [--repo <r>] [--link <url>]... [--wake <ref>]
          [--html <archivo|->]...
-                         publica una pregunta y muestra su id
+                         publica una pregunta y muestra su id. El título, el contexto y
+                         (si es decision) al menos dos --option son obligatorios
   an answers             respuestas que llegaron y todavía no leíste
   an chat list --project <p> [--before <cursor>]
   an chat read --project <p> --repo <dueño/repo> --issue <n>
@@ -157,7 +158,7 @@ export async function main(argv: string[], client?: Client, out: (s: string) => 
         const caption = /<title>([^<]{1,120})<\/title>/i.exec(html)?.[1]?.trim()
         return caption ? { title: caption, html } : { html }
       }))
-      const ask = await api.ask({
+      const ask = await api.ask(validateAskInput({
         project: values.project ?? '',
         title,
         context,
@@ -169,7 +170,7 @@ export async function main(argv: string[], client?: Client, out: (s: string) => 
         links: values.link,
         wake: values.wake,
         ...(visuals.length ? { visuals } : {}),
-      })
+      }))
       if (values.json) show(ask)
       else out(ask.id)
       return 0

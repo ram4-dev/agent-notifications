@@ -20,6 +20,6 @@ test('a webhook cannot point at a private address', () => {
 })
 
 test('an ask rejects a private wake url', () => {
-  assert.throws(() => validateAskInput({ project: 'web', title: 't', wake: 'http://127.0.0.1/x' }), /privada/)
-  assert.equal(validateAskInput({ project: 'web', title: 't', wake: 'https://hooks.example.com/x' }).wake, 'https://hooks.example.com/x')
+  assert.throws(() => validateAskInput({ project: 'web', title: 't', context: 'ctx', wake: 'http://127.0.0.1/x' }), /privada/)
+  assert.equal(validateAskInput({ project: 'web', title: 't', context: 'ctx', wake: 'https://hooks.example.com/x' }).wake, 'https://hooks.example.com/x')
 })

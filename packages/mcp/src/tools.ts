@@ -1,6 +1,6 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { z } from 'zod'
-import { KINDS, PRIORITIES, VISUAL_LIMITS, type Ask, type Client } from '@agent-notifications/core'
+import { KINDS, PRIORITIES, VISUAL_LIMITS, validateAskInput, type Ask, type Client } from '@agent-notifications/core'
 
 const CHART_EXAMPLE = `<svg viewBox="0 0 320 96" width="100%" height="96" role="img" aria-label="Latencia por endpoint">
   <g fill="var(--an-accent)">
@@ -30,7 +30,7 @@ export const INSTRUCTIONS = [
   '- `project`: el repo o proyecto real, corto; es lo que agrupa y filtra en la bandeja.',
   '- `title`: la decisión en una línea, entendible desde el celular sin abrir nada más. Nada de "consulta sobre el refactor".',
   '- `context`: qué estás haciendo, qué probaste, qué recomendás y qué cambia según la respuesta. Corto: si no cabe en dos o tres frases, sobra detalle.',
-  '- `kind`: `question` para información, `decision` cuando hay opciones (cargá `options`, máximo 8), `action` cuando tiene que hacer algo.',
+  '- `kind`: `question` para información, `decision` cuando hay al menos dos opciones (cargá `options`, máximo 8), `action` cuando tiene que hacer algo. El gateway rechaza una pregunta sin `context` y una `decision` con menos de dos `options`.',
   '- `priority`: `p0` urgente, `p1` bloquea hoy, `p2` normal, `p3` cuando pueda. No mandes todo en `p0`.',
   '- `blocking`: solo si de verdad no podés seguir nada. Lo que bloquea aparece primero en la bandeja.',
   '- `wake`: cómo te avisa. `capy:<thread>` si corrés en un thread de Capy, `https://…` para un webhook, `codex:`, `opencode:`, `pi:`, `claude:` o `shell:` si hay un `an watch` en esa máquina. Sin `wake`, lo buscás con check_answers.',
@@ -108,11 +108,11 @@ export function buildServer(client: Client): McpServer {
       inputSchema: {
         project: z.string().describe('Proyecto o repo al que corresponde'),
         title: z.string().describe('La pregunta, entendible sin más contexto'),
-        context: z.string().optional().describe('Lo mínimo para responder: qué estás haciendo, qué probaste, qué recomendás, y la conclusión que el gráfico apoya'),
-        kind: z.enum(KINDS).optional().describe('question, decision (con options) o action (algo que tiene que hacer Rama)'),
+        context: z.string().min(1).describe('Lo mínimo para responder: qué estás haciendo, qué probaste, qué recomendás, y la conclusión que el gráfico apoya'),
+        kind: z.enum(KINDS).optional().describe('question, decision (con al menos 2 options) o action (algo que tiene que hacer Rama)'),
         priority: z.enum(PRIORITIES).optional().describe('p0 urgente … p3 baja; por defecto p2'),
         blocking: z.boolean().optional().describe('true si no podés seguir nada sin la respuesta'),
-        options: z.array(z.string()).max(8).optional().describe('Opciones para elegir, si es una decisión'),
+        options: z.array(z.string()).max(8).optional().describe('Opciones para elegir; al menos 2 si es una decisión'),
         repo: z.string().optional(),
         links: z.array(z.string()).max(10).optional(),
         wake: z
@@ -128,7 +128,7 @@ export function buildServer(client: Client): McpServer {
           ),
       },
     },
-    async (input) => text(brief(await client.ask(input))),
+    async (input) => text(brief(await client.ask(validateAskInput(input)))),
   )
 
   server.registerTool(

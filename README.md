@@ -62,12 +62,14 @@ Todas con `Authorization: Bearer <key>`.
 
 | Método | Ruta | Quién |
 | --- | --- | --- |
-| `POST` | `/api/v1/asks` | agente: `{ project, title, context?, kind?, priority?, blocking?, options?, repo?, links?, wake? }` |
+| `POST` | `/api/v1/asks` | agente: `{ project, title, context, kind?, priority?, blocking?, options?, repo?, links?, wake? }` |
 | `GET` | `/api/v1/asks?status=&project=` | agente (las suyas) u owner (todas) |
 | `GET` | `/api/v1/asks/:id` | dueño de la pregunta u owner |
 | `POST` | `/api/v1/asks/:id/answer` | owner: `{ text?, choice? }` |
 | `POST` | `/api/v1/asks/:id/ack` | agente: marca la respuesta como leída |
 | `POST` | `/api/v1/asks/:id/cancel` | agente: `{ reason? }` |
+
+`context` es obligatorio y no puede quedar vacío; una `decision` requiere al menos 2 `options`. El gateway rechaza con 400 una pregunta que no los traiga, y el MCP y el CLI la validan antes de enviarla.
 
 `wake` dice cómo despertar al agente cuando llega la respuesta. Hoy: `capy:<threadId>` (manda la respuesta al thread con la API de Capy, `delivery: steer`, y la marca entregada). Sin `wake`, el agente la lee con `an answers` / `check_answers` o le llega por channel.
 
@@ -145,7 +147,7 @@ Una pregunta puede traer hasta 2 gráficos en HTML, que la PWA renderiza entre e
 - **Se rechazan** los recursos externos (`<script src>`, CDN, fuentes, imágenes), `<iframe>`, `<object>`, `<embed>`, un documento entero en vez de un fragmento, y `position: fixed`.
 
 ```sh
-an ask "¿Subimos el límite a 100 req/min?" --project twitch-predict --html chart.html
+an ask "¿Subimos el límite a 100 req/min?" --project twitch-predict --context "Los picos llegan a 80 req/min y el límite actual es 60." --option "Subir a 100" --option "Mantener 60" --html chart.html
 ```
 
 Si el archivo tiene `<title>`, ese texto es el epígrafe. Desde el MCP, `ask` acepta `visuals` con el mismo contenido inline, y sus instrucciones explican cuándo conviene usarlo y traen un ejemplo.
@@ -154,7 +156,7 @@ Si el archivo tiene `<title>`, ese texto es el epígrafe. Desde el MCP, `ask` ac
 
 ```sh
 export AN_URL=https://agent-notifications-seven.vercel.app AN_KEY=<key del agente>
-an ask "¿Migro la tabla users ahora o después del release?" --project web --option Ahora --option Después --priority p1
+an ask "¿Migro la tabla users ahora o después del release?" --project web --context "La migración bloquea el deploy unos minutos." --option Ahora --option Después --priority p1
 an answers
 ```
 

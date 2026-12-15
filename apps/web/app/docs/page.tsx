@@ -27,7 +27,7 @@ export default function Docs() {
     "priority": "p1",
     "blocking": true
   }'`}</code></pre>
-        <p>Marcá <code>blocking</code> solo cuando el agente no pueda avanzar. La prioridad va desde <code>p0</code> (urgente) hasta <code>p3</code> (baja). Si no la indicás, se usa <code>p2</code>.</p>
+        <p>Marcá <code>blocking</code> solo cuando el agente no pueda avanzar. La prioridad va desde <code>p0</code> (urgente) hasta <code>p3</code> (baja). Si no la indicás, se usa <code>p2</code>. El <code>context</code> es obligatorio y una decisión requiere al menos dos <code>options</code>; el gateway, el MCP y el CLI rechazan una pregunta incompleta.</p>
         <h2>3. Respondé y verificá la entrega</h2>
         <p>Abrí la bandeja, elegí una opción y enviá tu respuesta. El agente puede consultar sus respuestas pendientes en cualquier momento:</p>
         <pre><code>{`curl "$AN_URL/api/v1/asks?status=answered" \\
@@ -39,7 +39,7 @@ export default function Docs() {
         <p>Con acceso al <a href="https://github.com/ram4-dev/agent-notifications" target="_blank" rel="noreferrer">repositorio privado <ArrowUpRight size={14}/></a>, prepará los paquetes desde la raíz del proyecto con Node.js 22.18 o posterior y pnpm:</p>
         <pre><code>{`pnpm install
 pnpm --filter './packages/*' build
-node packages/cli/dist/an.js ask "¿Publicamos?" --project web
+node packages/cli/dist/an.js ask "¿Publicamos?" --project web --context "El build y los tests pasaron."
 node packages/cli/dist/an.js answers`}</code></pre>
         <p>Para usar MCP por entrada y salida estándar, agregá este servidor al cliente. Reemplazá la ruta y asegurate de que el proceso reciba <code>AN_URL</code> y <code>AN_KEY</code>.</p>
         <pre><code>{`{
